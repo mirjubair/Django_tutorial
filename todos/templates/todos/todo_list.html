@@ -1,0 +1,113 @@
+{% extends 'todos/base.html' %}
+
+{% block title %}Todo List - Todo App{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
+        <h2 style="color: #374151; margin: 0;">My Todos</h2>
+        <a href="{% url 'todos:todo_create' %}" class="btn btn-primary">+ Add New Todo</a>
+    </div>
+
+    <div style="display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 200px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #374151;">Filter by Status:</label>
+            <select id="statusFilter" class="form-control" onchange="filterTodos()">
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Todos</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+            </select>
+        </div>
+        <div style="flex: 1; min-width: 200px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #374151;">Filter by Priority:</label>
+            <select id="priorityFilter" class="form-control" onchange="filterTodos()">
+                <option value="all" {% if priority_filter == 'all' %}selected{% endif %}>All Priorities</option>
+                <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+                <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+                <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+            </select>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap;">
+        <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; flex: 1; min-width: 150px;">
+            <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 5px;">Total Todos</div>
+            <div style="font-size: 1.5rem; font-weight: 700; color: #374151;">{{ total_count }}</div>
+        </div>
+        <div style="background: #d1fae5; padding: 15px; border-radius: 8px; flex: 1; min-width: 150px;">
+            <div style="font-size: 0.875rem; color: #065f46; margin-bottom: 5px;">Completed</div>
+            <div style="font-size: 1.5rem; font-weight: 700; color: #065f46;">{{ completed_count }}</div>
+        </div>
+        <div style="background: #fee2e2; padding: 15px; border-radius: 8px; flex: 1; min-width: 150px;">
+            <div style="font-size: 0.875rem; color: #991b1b; margin-bottom: 5px;">Pending</div>
+            <div style="font-size: 1.5rem; font-weight: 700; color: #991b1b;">{{ pending_count }}</div>
+        </div>
+    </div>
+
+    {% if todos %}
+        <div style="display: grid; gap: 20px;">
+            {% for todo in todos %}
+                <div style="border: 2px solid #e5e7eb; border-radius: 12px; padding: 20px; transition: all 0.3s ease; {% if todo.completed %}opacity: 0.7; background: #f9fafb;{% else %}background: white;{% endif %}" 
+                     onmouseover="this.style.borderColor='#667eea'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 5px 15px rgba(0,0,0,0.1)'"
+                     onmouseout="this.style.borderColor='#e5e7eb'; this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                    <div style="display: flex; justify-content: space-between; align-items: start; gap: 15px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 250px;">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                                <h3 style="color: #374151; margin: 0; {% if todo.completed %}text-decoration: line-through;{% endif %}">
+                                    {{ todo.title }}
+                                </h3>
+                                <span class="badge badge-{{ todo.priority }}">
+                                    {{ todo.get_priority_display }}
+                                </span>
+                                {% if todo.completed %}
+                                    <span class="badge badge-completed">Completed</span>
+                                {% else %}
+                                    <span class="badge badge-pending">Pending</span>
+                                {% endif %}
+                                {% if todo.is_overdue %}
+                                    <span class="badge badge-overdue">Overdue</span>
+                                {% endif %}
+                            </div>
+                            {% if todo.description %}
+                                <p style="color: #6b7280; margin-bottom: 10px; line-height: 1.6;">{{ todo.description }}</p>
+                            {% endif %}
+                            <div style="display: flex; gap: 15px; flex-wrap: wrap; font-size: 0.875rem; color: #9ca3af;">
+                                <span>📅 Created: {{ todo.created_at|date:"M d, Y H:i" }}</span>
+                                {% if todo.due_date %}
+                                    <span>⏰ Due: {{ todo.due_date|date:"M d, Y H:i" }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <a href="{% url 'todos:todo_toggle' todo.pk %}" class="btn btn-sm {% if todo.completed %}btn-secondary{% else %}btn-success{% endif %}">
+                                {% if todo.completed %}✓ Undo{% else %}✓ Complete{% endif %}
+                            </a>
+                            <a href="{% url 'todos:todo_update' todo.pk %}" class="btn btn-sm btn-primary">✏️ Edit</a>
+                            <a href="{% url 'todos:todo_delete' todo.pk %}" class="btn btn-sm btn-danger">🗑️ Delete</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 60px 20px; color: #9ca3af;">
+            <div style="font-size: 4rem; margin-bottom: 20px;">📝</div>
+            <h3 style="color: #6b7280; margin-bottom: 10px;">No todos found</h3>
+            <p style="margin-bottom: 20px;">Get started by creating your first todo!</p>
+            <a href="{% url 'todos:todo_create' %}" class="btn btn-primary">Create Your First Todo</a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    function filterTodos() {
+        const status = document.getElementById('statusFilter').value;
+        const priority = document.getElementById('priorityFilter').value;
+        const url = new URL(window.location.href);
+        url.searchParams.set('status', status);
+        url.searchParams.set('priority', priority);
+        window.location.href = url.toString();
+    }
+</script>
+{% endblock %}
+
